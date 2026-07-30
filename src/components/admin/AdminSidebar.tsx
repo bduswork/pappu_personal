@@ -134,6 +134,7 @@ export default function AdminSidebar() {
               "/admin/enrollments": d.enrollments || 0,
               "/admin/messages": d.messages || 0,
               "/admin/subscribers": d.subscribers || 0,
+              "/admin/book-orders": d.bookOrders || 0,
             });
         })
         .catch(() => {});

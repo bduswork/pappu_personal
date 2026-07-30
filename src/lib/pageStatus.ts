@@ -26,6 +26,8 @@ export const DEFAULT_PUBLISHED: string[] = [
   "/ventures/invest",
   "/research",
   "/global-experience",
+  "/publications",
+  "/professionism",
 ];
 
 /** The status for an href: stored override wins, else the built-in default. */

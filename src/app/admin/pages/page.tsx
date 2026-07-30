@@ -62,6 +62,7 @@ const EDITORS: Record<string, string> = {
   "/contact": "/admin/pages/contact",
   "/research": "/admin/pages/research",
   "/global-experience": "/admin/pages/global-experience",
+  "/publications": "/admin/publications",
 };
 
 // Which collection a page pulls from (label only).

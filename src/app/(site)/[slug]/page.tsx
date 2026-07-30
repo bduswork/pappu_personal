@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getCustomPageBySlug } from "@/lib/getCustomPages";
+import { getPublicationBySlug } from "@/lib/getPublications";
 import { isPagePublished } from "@/lib/getPageStatus";
+import PublicationLanding from "@/components/PublicationLanding";
 
 export const dynamic = "force-dynamic";
 
@@ -11,18 +13,27 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
+  const pub = await getPublicationBySlug(slug);
+  if (pub) return { title: `${pub.title} — ${pub.author || "ABM Whaiduzzaman"}` };
   const page = await getCustomPageBySlug(slug);
-  return {
-    title: page ? `${page.label} — ABM Whaiduzzaman` : "Page",
-  };
+  return { title: page ? `${page.label} — ABM Whaiduzzaman` : "Page" };
 }
 
-export default async function CustomPage({
+export default async function DynamicSlugPage({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+
+  // 1) Publication landing page (e.g. /professionism)
+  const pub = await getPublicationBySlug(slug);
+  if (pub) {
+    if (!(await isPagePublished(`/${slug}`))) notFound();
+    return <PublicationLanding pub={pub} />;
+  }
+
+  // 2) Admin-created custom page
   const page = await getCustomPageBySlug(slug);
   if (!page) notFound();
   if (!(await isPagePublished(`/${slug}`))) notFound();

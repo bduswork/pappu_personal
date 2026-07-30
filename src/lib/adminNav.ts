@@ -26,6 +26,8 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { label: "Pages", href: "/admin/pages", icon: "pages" },
       { label: "Programs & Masterclasses", href: "/admin/training", icon: "training" },
       { label: "Ventures", href: "/admin/ventures", icon: "sections" },
+      { label: "Publications", href: "/admin/publications", icon: "books" },
+      { label: "Book Orders", href: "/admin/book-orders", icon: "shows" },
       { label: "Enrollments", href: "/admin/enrollments", icon: "enrollments" },
       { label: "Messages", href: "/admin/messages", icon: "mail" },
       { label: "Subscribers", href: "/admin/subscribers", icon: "articles" },

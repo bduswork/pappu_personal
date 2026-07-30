@@ -64,6 +64,7 @@ export const HOME_LINK: NavLink = { label: "Home", href: "/" };
 export const GLOBAL_LINKS: NavLink[] = [
   { label: "Research Paper", href: "/research" },
   { label: "Global Experience", href: "/global-experience" },
+  { label: "Publications", href: "/publications" },
   { label: "Contact", href: "/contact" },
 ];
 

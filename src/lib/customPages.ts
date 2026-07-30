@@ -38,6 +38,8 @@ export const RESERVED_SLUGS = new Set<string>([
   "ventures",
   "research",
   "global-experience",
+  "publications",
+  "professionism",
   // System routes
   "admin",
   "api",

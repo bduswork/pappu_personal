@@ -16,6 +16,7 @@ const PUBLIC_API = [
   /^\/api\/contact(\/|$)/,
   /^\/api\/enroll(\/|$)/,
   /^\/api\/subscribe(\/|$)/,
+  /^\/api\/order(\/|$)/,
 ];
 
 export async function proxy(req: NextRequest) {
