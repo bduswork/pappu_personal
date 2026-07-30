@@ -1,8 +1,8 @@
 import OrderForm from "@/components/OrderForm";
+import Reveal from "@/components/motion/Reveal";
+import PulseLink from "@/components/motion/PulseLink";
+import { RevealGroup, RevealItem } from "@/components/motion/RevealGroup";
 import type { Publication } from "@/lib/publications";
-
-const redBtn =
-  "inline-flex items-center justify-center gap-2 rounded-full bg-red-600 px-8 py-4 text-base font-bold uppercase tracking-wide text-white shadow-md transition-all hover:-translate-y-0.5 hover:bg-red-700";
 
 const Check = () => (
   <svg viewBox="0 0 24 24" className="mt-0.5 h-5 w-5 shrink-0 text-green-600" fill="none" stroke="currentColor" strokeWidth="2.5">
@@ -18,16 +18,16 @@ export default function PublicationLanding({ pub }: { pub: Publication }) {
     <div className="pb-20">
       {/* ── Hero ───────────────────────────────────── */}
       <section className="relative overflow-hidden bg-gradient-to-br from-brand-blue-dark via-brand-blue to-indigo-700 text-white">
-        <div className="mx-auto grid max-w-6xl items-center gap-10 px-6 py-16 lg:grid-cols-[1fr_320px] lg:px-12 lg:py-20">
-          <div>
+        <div className="mx-auto grid max-w-6xl items-center gap-8 px-5 py-14 sm:px-6 sm:py-16 lg:grid-cols-[1fr_320px] lg:gap-10 lg:px-12 lg:py-20">
+          <Reveal>
             <p className="text-lg font-semibold leading-relaxed text-white/95 sm:text-2xl">
               {L.hero.eyebrow}
             </p>
             <p className="mt-5 max-w-2xl leading-relaxed text-white/80">{L.hero.intro}</p>
-            <h1 className="mt-6 text-4xl font-extrabold tracking-tight sm:text-5xl">
+            <h1 className="mt-6 text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-5xl">
               “{pub.title}”
             </h1>
-            {pub.subtitle && <p className="mt-2 text-lg text-white/90">{pub.subtitle}</p>}
+            {pub.subtitle && <p className="mt-2 text-base text-white/90 sm:text-lg">{pub.subtitle}</p>}
             <p className="mt-2 text-sm text-white/70">
               {pub.author && <>লেখক: {pub.author}</>}
               {pub.publisher && <> · প্রকাশক: {pub.publisher}</>}
@@ -46,184 +46,206 @@ export default function PublicationLanding({ pub }: { pub: Publication }) {
               )}
             </div>
 
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <a href="#order" className={redBtn}>
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+              <PulseLink href="#order" className="w-full sm:w-auto">
                 {L.hero.ctaLabel}
-              </a>
+              </PulseLink>
               {pub.buyLink && (
                 <a
                   href={pub.buyLink}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/40 bg-white/10 px-6 py-4 text-sm font-semibold text-white transition-colors hover:bg-white/20"
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-white/40 bg-white/10 px-6 py-4 text-sm font-semibold text-white transition-colors hover:bg-white/20 sm:w-auto"
                 >
                   {pub.buyLabel || "Order online"}
                 </a>
               )}
             </div>
             {pub.deliveryNote && <p className="mt-3 text-sm text-white/70">{pub.deliveryNote}</p>}
-          </div>
+          </Reveal>
 
           {/* Cover */}
-          <div className="mx-auto flex aspect-[3/4] w-56 items-center justify-center overflow-hidden rounded-xl bg-white/10 shadow-2xl ring-1 ring-white/20 lg:w-full">
+          <Reveal delay={0.15} className="mx-auto flex aspect-[3/4] w-48 items-center justify-center overflow-hidden rounded-xl bg-white/10 shadow-2xl ring-1 ring-white/20 sm:w-56 lg:w-full">
             {pub.cover ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={pub.cover} alt={pub.title} className="h-full w-full object-cover" />
             ) : (
               <span className="px-4 text-center text-xl font-extrabold text-white/90">{pub.title}</span>
             )}
-          </div>
+          </Reveal>
         </div>
       </section>
 
-      <div className="mx-auto max-w-4xl px-6 lg:px-12">
+      <div className="mx-auto max-w-4xl px-5 sm:px-6 lg:px-12">
         {/* ── Problems ─────────────────────────────── */}
-        <section className="mt-16">
-          <h2 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
-            {L.problems.heading}
-          </h2>
-          <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+        <section className="mt-14 sm:mt-16">
+          <Reveal>
+            <h2 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
+              {L.problems.heading}
+            </h2>
+          </Reveal>
+          <RevealGroup className="mt-6 grid gap-3 sm:grid-cols-2">
             {L.problems.items.map((it, i) => (
-              <li key={i} className="flex gap-2.5 rounded-xl border border-line bg-white p-4 text-ink-soft">
+              <RevealItem key={i} className="flex gap-2.5 rounded-xl border border-line bg-white p-4 text-ink-soft">
                 <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600">
                   <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="3">
                     <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
                   </svg>
                 </span>
                 <span>{it}</span>
-              </li>
+              </RevealItem>
             ))}
-          </ul>
+          </RevealGroup>
           {L.problems.transition && (
-            <p className="mt-6 rounded-2xl bg-brand-blue-tint p-6 text-lg leading-relaxed text-ink">
-              {L.problems.transition}
-            </p>
+            <Reveal>
+              <p className="mt-6 rounded-2xl bg-brand-blue-tint p-5 text-lg leading-relaxed text-ink sm:p-6">
+                {L.problems.transition}
+              </p>
+            </Reveal>
           )}
           <div className="mt-6">
-            <a href="#order" className={redBtn}>
+            <PulseLink href="#order" className="w-full sm:w-auto">
               {L.problems.ctaLabel}
-            </a>
+            </PulseLink>
           </div>
         </section>
 
         {/* ── Curriculum ───────────────────────────── */}
-        <section className="mt-16">
-          <h2 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
-            {L.curriculum.heading}
-          </h2>
-          <div className="mt-6 grid gap-4 sm:grid-cols-2">
+        <section className="mt-14 sm:mt-16">
+          <Reveal>
+            <h2 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
+              {L.curriculum.heading}
+            </h2>
+          </Reveal>
+          <RevealGroup className="mt-6 grid gap-4 sm:grid-cols-2">
             {L.curriculum.items.map((it, i) => (
-              <div key={it.id} className="rounded-2xl border border-line bg-white p-6">
+              <RevealItem key={it.id} className="rounded-2xl border border-line bg-white p-6 transition-shadow hover:shadow-md">
                 <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-green-soft text-sm font-extrabold text-brand-green-dark">
                   {i + 1}
                 </span>
                 <h3 className="mt-3 text-lg font-extrabold tracking-tight text-ink">{it.title}</h3>
                 {it.description && <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">{it.description}</p>}
-              </div>
+              </RevealItem>
             ))}
-          </div>
+          </RevealGroup>
         </section>
 
         {/* ── Why different ────────────────────────── */}
-        <section className="mt-16 rounded-3xl bg-ink p-8 text-white sm:p-10">
-          <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{L.whyDifferent.heading}</h2>
-          {L.whyDifferent.intro && <p className="mt-3 text-white/80">{L.whyDifferent.intro}</p>}
-          <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+        <section className="mt-14 rounded-3xl bg-ink p-6 text-white sm:mt-16 sm:p-10">
+          <Reveal>
+            <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{L.whyDifferent.heading}</h2>
+            {L.whyDifferent.intro && <p className="mt-3 text-white/80">{L.whyDifferent.intro}</p>}
+          </Reveal>
+          <RevealGroup className="mt-6 grid gap-3 sm:grid-cols-2">
             {L.whyDifferent.features.map((f, i) => (
-              <li key={i} className="flex gap-2.5">
+              <RevealItem key={i} className="flex gap-2.5">
                 <Check />
                 <span className="text-white/90">{f}</span>
-              </li>
+              </RevealItem>
             ))}
-          </ul>
-          {L.whyDifferent.note && <p className="mt-6 text-white/75">{L.whyDifferent.note}</p>}
+          </RevealGroup>
+          {L.whyDifferent.note && (
+            <Reveal>
+              <p className="mt-6 text-white/75">{L.whyDifferent.note}</p>
+            </Reveal>
+          )}
         </section>
 
         {/* ── Who for ──────────────────────────────── */}
-        <section className="mt-16">
-          <h2 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">{L.whoFor.heading}</h2>
-          <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+        <section className="mt-14 sm:mt-16">
+          <Reveal>
+            <h2 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">{L.whoFor.heading}</h2>
+          </Reveal>
+          <RevealGroup className="mt-6 grid gap-3 sm:grid-cols-2">
             {L.whoFor.items.map((it, i) => (
-              <li key={i} className="flex gap-2.5 text-ink-soft">
+              <RevealItem key={i} className="flex gap-2.5 text-ink-soft">
                 <Check />
                 <span>{it}</span>
-              </li>
+              </RevealItem>
             ))}
-          </ul>
+          </RevealGroup>
         </section>
 
         {/* ── Bonus ────────────────────────────────── */}
-        <section className="mt-16 rounded-3xl border-2 border-dashed border-brand-green bg-brand-green-tint p-8 sm:p-10">
-          <span className="inline-block rounded-full bg-brand-green px-3 py-1 text-xs font-bold uppercase tracking-wide text-white">
-            Bonus
-          </span>
-          <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">{L.bonus.heading}</h2>
-          {L.bonus.description && <p className="mt-3 text-ink-soft">{L.bonus.description}</p>}
-          <ul className="mt-5 grid gap-2.5 sm:grid-cols-2">
+        <section className="mt-14 rounded-3xl border-2 border-dashed border-brand-green bg-brand-green-tint p-6 sm:mt-16 sm:p-10">
+          <Reveal>
+            <span className="inline-block rounded-full bg-brand-green px-3 py-1 text-xs font-bold uppercase tracking-wide text-white">
+              Bonus
+            </span>
+            <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">{L.bonus.heading}</h2>
+            {L.bonus.description && <p className="mt-3 text-ink-soft">{L.bonus.description}</p>}
+          </Reveal>
+          <RevealGroup className="mt-5 grid gap-2.5 sm:grid-cols-2">
             {L.bonus.items.map((it, i) => (
-              <li key={i} className="flex gap-2.5 text-ink-soft">
+              <RevealItem key={i} className="flex gap-2.5 text-ink-soft">
                 <Check />
                 <span>{it}</span>
-              </li>
+              </RevealItem>
             ))}
-          </ul>
+          </RevealGroup>
         </section>
 
         {/* ── About author ────────────────────────── */}
-        <section className="mt-16">
-          <h2 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">{L.about.heading}</h2>
-          <div className="mt-6 flex flex-wrap gap-6 rounded-2xl border border-line bg-white p-6 sm:p-7">
-            <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-slate-100">
-              {L.about.photo ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={L.about.photo} alt="" className="h-full w-full object-cover" />
-              ) : (
-                <span className="text-2xl font-extrabold text-ink-faint">
-                  {(L.about.name || "A").slice(0, 1)}
-                </span>
-              )}
+        <section className="mt-14 sm:mt-16">
+          <Reveal>
+            <h2 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">{L.about.heading}</h2>
+            <div className="mt-6 flex flex-col gap-5 rounded-2xl border border-line bg-white p-6 sm:flex-row sm:gap-6 sm:p-7">
+              <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-slate-100">
+                {L.about.photo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={L.about.photo} alt="" className="h-full w-full object-cover" />
+                ) : (
+                  <span className="text-2xl font-extrabold text-ink-faint">
+                    {(L.about.name || "A").slice(0, 1)}
+                  </span>
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <h3 className="text-xl font-extrabold tracking-tight text-ink">{L.about.name}</h3>
+                <p className="mt-2 leading-relaxed text-ink-soft">{L.about.bio}</p>
+              </div>
             </div>
-            <div className="min-w-0 flex-1">
-              <h3 className="text-xl font-extrabold tracking-tight text-ink">{L.about.name}</h3>
-              <p className="mt-2 leading-relaxed text-ink-soft">{L.about.bio}</p>
-            </div>
-          </div>
+          </Reveal>
         </section>
 
         {/* ── Closing ──────────────────────────────── */}
-        <section className="mt-16 text-center">
-          <h2 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">{L.closing.heading}</h2>
-          <p className="mx-auto mt-4 max-w-2xl leading-relaxed text-ink-soft">{L.closing.body}</p>
-          <div className="mt-6">
-            <a href="#order" className={redBtn}>
-              {L.closing.ctaLabel}
-            </a>
-          </div>
+        <section className="mt-14 text-center sm:mt-16">
+          <Reveal>
+            <h2 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">{L.closing.heading}</h2>
+            <p className="mx-auto mt-4 max-w-2xl leading-relaxed text-ink-soft">{L.closing.body}</p>
+            <div className="mt-6">
+              <PulseLink href="#order" className="w-full sm:w-auto">
+                {L.closing.ctaLabel}
+              </PulseLink>
+            </div>
+          </Reveal>
         </section>
 
         {/* ── Order ────────────────────────────────── */}
-        <section id="order" className="mt-16 scroll-mt-20">
-          <div className="rounded-3xl bg-gradient-to-br from-red-600 to-red-700 p-8 text-center text-white sm:p-10">
-            <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{L.order.heading}</h2>
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-1 text-sm font-semibold">
-              <span>
-                বইয়ের মূল্য: {pub.price}
-                {pub.originalPrice && <span className="ml-2 text-white/60 line-through">{pub.originalPrice}</span>}
-              </span>
-              {pub.deliveryCharge && <span>Delivery Charge: {pub.deliveryCharge}</span>}
+        <section id="order" className="mt-14 scroll-mt-20 sm:mt-16">
+          <Reveal>
+            <div className="rounded-3xl bg-gradient-to-br from-red-600 to-red-700 p-6 text-center text-white sm:p-10">
+              <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{L.order.heading}</h2>
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-1 text-sm font-semibold">
+                <span>
+                  বইয়ের মূল্য: {pub.price}
+                  {pub.originalPrice && <span className="ml-2 text-white/60 line-through">{pub.originalPrice}</span>}
+                </span>
+                {pub.deliveryCharge && <span>Delivery Charge: {pub.deliveryCharge}</span>}
+              </div>
+              {L.order.paymentNote && <p className="mt-2 text-sm text-white/85">{L.order.paymentNote}</p>}
+              {pub.buyLink && (
+                <a
+                  href={pub.buyLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-white px-6 py-3 text-sm font-bold text-red-700 transition-colors hover:bg-white/90"
+                >
+                  {pub.buyLabel || "Order online"}
+                </a>
+              )}
             </div>
-            {L.order.paymentNote && <p className="mt-2 text-sm text-white/85">{L.order.paymentNote}</p>}
-            {pub.buyLink && (
-              <a
-                href={pub.buyLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-white px-6 py-3 text-sm font-bold text-red-700 transition-colors hover:bg-white/90"
-              >
-                {pub.buyLabel || "Order online"}
-              </a>
-            )}
-          </div>
+          </Reveal>
 
           <div className="mx-auto mt-6 max-w-lg">
             <p className="mb-3 text-center text-sm font-semibold text-ink-faint">

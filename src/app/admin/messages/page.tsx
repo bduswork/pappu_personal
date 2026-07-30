@@ -33,6 +33,18 @@ function when(iso: string) {
   });
 }
 
+/** Gmail web compose URL (opens in the first logged-in account, u/0). */
+function gmailComposeUrl(m: { name: string; email: string; subject: string | null }) {
+  const su = "Re: " + (m.subject || "your message");
+  const body = `Hi ${m.name},\n\n`;
+  return (
+    "https://mail.google.com/mail/u/0/?view=cm&fs=1" +
+    `&to=${encodeURIComponent(m.email)}` +
+    `&su=${encodeURIComponent(su)}` +
+    `&body=${encodeURIComponent(body)}`
+  );
+}
+
 export default function MessagesPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
@@ -119,13 +131,13 @@ export default function MessagesPage() {
 
               <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-3">
                 <a
-                  href={`mailto:${m.email}?subject=${encodeURIComponent(
-                    "Re: " + (m.subject || "your message")
-                  )}`}
+                  href={gmailComposeUrl(m)}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   onClick={() => m.status !== "REPLIED" && setStatus(m.id, "REPLIED")}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-brand-green px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-green-dark"
                 >
-                  <AdminIcon name="external" className="h-3.5 w-3.5" /> Reply
+                  <AdminIcon name="external" className="h-3.5 w-3.5" /> Reply in Gmail
                 </a>
                 {m.status === "NEW" && (
                   <button

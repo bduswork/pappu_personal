@@ -39,6 +39,18 @@ function when(iso: string) {
   });
 }
 
+/** Gmail web compose URL (opens in the first logged-in account, u/0). */
+function gmailComposeUrl(e: { name: string; email: string; programName: string | null }) {
+  const su = "Re: " + (e.programName || "your enrollment");
+  const body = `Hi ${e.name},\n\n`;
+  return (
+    "https://mail.google.com/mail/u/0/?view=cm&fs=1" +
+    `&to=${encodeURIComponent(e.email)}` +
+    `&su=${encodeURIComponent(su)}` +
+    `&body=${encodeURIComponent(body)}`
+  );
+}
+
 export default function EnrollmentsPage() {
   const [items, setItems] = useState<Enrollment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -133,7 +145,15 @@ export default function EnrollmentsPage() {
                 <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-ink-soft">{e.message}</p>
               )}
 
-              <div className="mt-4 flex items-center gap-2 border-t border-line pt-3">
+              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-3">
+                <a
+                  href={gmailComposeUrl(e)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-brand-green px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-green-dark"
+                >
+                  <AdminIcon name="external" className="h-3.5 w-3.5" /> Reply in Gmail
+                </a>
                 <button
                   type="button"
                   onClick={() => cycle(e)}
