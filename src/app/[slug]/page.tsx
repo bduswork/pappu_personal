@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import SiteChrome from "@/components/SiteChrome";
 import { getCustomPageBySlug } from "@/lib/getCustomPages";
 import { getPublicationBySlug } from "@/lib/getPublications";
 import { isPagePublished } from "@/lib/getPageStatus";
@@ -26,14 +27,16 @@ export default async function DynamicSlugPage({
 }) {
   const { slug } = await params;
 
-  // 1) Publication landing page (e.g. /professionism)
+  // 1) Publication landing page (e.g. /professionism) — full-width, NO sidebar.
+  //    Lives at the app root (outside the (site) layout) so the sidebar shell
+  //    never wraps it.
   const pub = await getPublicationBySlug(slug);
   if (pub) {
     if (!(await isPagePublished(`/${slug}`))) notFound();
     return <PublicationLanding pub={pub} />;
   }
 
-  // 2) Admin-created custom page
+  // 2) Admin-created custom page — a regular page, so keep the sidebar shell.
   const page = await getCustomPageBySlug(slug);
   if (!page) notFound();
   if (!(await isPagePublished(`/${slug}`))) notFound();
@@ -42,7 +45,7 @@ export default async function DynamicSlugPage({
   const hasImage = !!banner.image;
 
   return (
-    <div>
+    <SiteChrome>
       {/* ── Banner ─────────────────────────────────── */}
       <section
         className={`relative flex flex-col overflow-hidden ${
@@ -82,6 +85,6 @@ export default async function DynamicSlugPage({
           />
         </div>
       )}
-    </div>
+    </SiteChrome>
   );
 }

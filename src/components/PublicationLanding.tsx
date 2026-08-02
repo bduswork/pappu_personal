@@ -1,6 +1,8 @@
 import OrderForm from "@/components/OrderForm";
 import Reveal from "@/components/motion/Reveal";
 import PulseLink from "@/components/motion/PulseLink";
+import HeroFigure from "@/components/motion/HeroFigure";
+import StickyOrderBar from "@/components/motion/StickyOrderBar";
 import { RevealGroup, RevealItem } from "@/components/motion/RevealGroup";
 import type { Publication } from "@/lib/publications";
 
@@ -10,12 +12,35 @@ const Check = () => (
   </svg>
 );
 
+/** Small urgency pill used under the main CTAs (reads well on light or dark). */
+const OfferNote = ({ className = "" }: { className?: string }) => (
+  <span
+    className={`inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-red-600 shadow-sm ring-1 ring-red-200 ${className}`}
+  >
+    <span className="relative flex h-1.5 w-1.5">
+      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-500 opacity-75" />
+      <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-red-500" />
+    </span>
+    সীমিত সময়ের অফার · Limited Time
+  </span>
+);
+
 /** Full sales landing page for a publication (e.g. /professionism). */
 export default function PublicationLanding({ pub }: { pub: Publication }) {
   const L = pub.landing;
 
   return (
-    <div className="pb-20">
+    <div className="pb-24">
+      {/* Sticky order bar — appears on scroll, hides over the order form */}
+      <StickyOrderBar
+        cover={pub.cover}
+        title={pub.title}
+        price={pub.price}
+        originalPrice={pub.originalPrice}
+        discountLabel={pub.discountLabel}
+        ctaLabel={L.hero.ctaLabel || "অর্ডার করুন"}
+      />
+
       {/* ── Hero ───────────────────────────────────── */}
       <section className="relative overflow-hidden bg-gradient-to-br from-brand-blue-dark via-brand-blue to-indigo-700 text-white">
         <div className="mx-auto grid max-w-6xl items-center gap-8 px-5 py-14 sm:px-6 sm:py-16 lg:grid-cols-[1fr_320px] lg:gap-10 lg:px-12 lg:py-20">
@@ -61,17 +86,15 @@ export default function PublicationLanding({ pub }: { pub: Publication }) {
                 </a>
               )}
             </div>
+            <div className="mt-4">
+              <OfferNote />
+            </div>
             {pub.deliveryNote && <p className="mt-3 text-sm text-white/70">{pub.deliveryNote}</p>}
           </Reveal>
 
-          {/* Cover */}
-          <Reveal delay={0.15} className="mx-auto flex aspect-[3/4] w-48 items-center justify-center overflow-hidden rounded-xl bg-white/10 shadow-2xl ring-1 ring-white/20 sm:w-56 lg:w-full">
-            {pub.cover ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={pub.cover} alt={pub.title} className="h-full w-full object-cover" />
-            ) : (
-              <span className="px-4 text-center text-xl font-extrabold text-white/90">{pub.title}</span>
-            )}
+          {/* Hero image — framed portrait / cover */}
+          <Reveal delay={0.15}>
+            <HeroFigure cover={pub.cover} title={pub.title} discountLabel={pub.discountLabel} />
           </Reveal>
         </div>
       </section>
@@ -213,19 +236,43 @@ export default function PublicationLanding({ pub }: { pub: Publication }) {
           <Reveal>
             <h2 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">{L.closing.heading}</h2>
             <p className="mx-auto mt-4 max-w-2xl leading-relaxed text-ink-soft">{L.closing.body}</p>
-            <div className="mt-6">
+            <div className="mt-6 flex flex-col items-center gap-2">
               <PulseLink href="#order" className="w-full sm:w-auto">
                 {L.closing.ctaLabel}
               </PulseLink>
+              <OfferNote />
             </div>
           </Reveal>
         </section>
 
         {/* ── Order ────────────────────────────────── */}
         <section id="order" className="mt-14 scroll-mt-20 sm:mt-16">
+          {/* Cash on Delivery form — the primary way to order (on top) */}
           <Reveal>
-            <div className="rounded-3xl bg-gradient-to-br from-red-600 to-red-700 p-6 text-center text-white sm:p-10">
-              <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{L.order.heading}</h2>
+            <div className="mx-auto max-w-lg rounded-3xl border-2 border-red-500 bg-red-50 p-6 text-center shadow-sm sm:p-8">
+              <span className="inline-block rounded-full bg-red-600 px-4 py-1 text-xs font-extrabold uppercase tracking-wide text-white">
+                Cash on Delivery
+              </span>
+              <h2 className="mt-3 text-2xl font-extrabold leading-tight tracking-tight text-red-700 sm:text-3xl">
+                এখানেই Cash on Delivery-তে অর্ডার করুন
+              </h2>
+              <p className="mt-2 text-sm font-semibold text-ink-soft">
+                নিচের ফর্মটি পূরণ করুন — সারা বাংলাদেশে ডেলিভারি।
+              </p>
+              <div className="mt-5 text-left">
+                <OrderForm
+                  publicationSlug={pub.slug}
+                  publicationTitle={pub.title}
+                  ctaLabel={L.order.ctaLabel || "অর্ডার নিশ্চিত করুন"}
+                />
+              </div>
+            </div>
+          </Reveal>
+
+          {/* Price summary + online (Rokomari) option — below */}
+          <Reveal>
+            <div className="mx-auto mt-6 max-w-lg rounded-3xl bg-gradient-to-br from-red-600 to-red-700 p-6 text-center text-white sm:p-8">
+              <h3 className="text-xl font-extrabold tracking-tight sm:text-2xl">{L.order.heading}</h3>
               <div className="mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-1 text-sm font-semibold">
                 <span>
                   বইয়ের মূল্য: {pub.price}
@@ -235,31 +282,20 @@ export default function PublicationLanding({ pub }: { pub: Publication }) {
               </div>
               {L.order.paymentNote && <p className="mt-2 text-sm text-white/85">{L.order.paymentNote}</p>}
               {pub.buyLink && (
-                <a
-                  href={pub.buyLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-white px-6 py-3 text-sm font-bold text-red-700 transition-colors hover:bg-white/90"
-                >
-                  {pub.buyLabel || "Order online"}
-                </a>
+                <>
+                  <p className="mt-4 text-sm font-semibold text-white/85">— অথবা অনলাইনে —</p>
+                  <a
+                    href={pub.buyLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white px-6 py-3 text-sm font-bold text-red-700 transition-colors hover:bg-white/90"
+                  >
+                    {pub.buyLabel || "Order online"}
+                  </a>
+                </>
               )}
             </div>
           </Reveal>
-
-          <div className="mx-auto mt-6 max-w-lg">
-            <p className="mb-3 text-center text-sm font-semibold text-ink-faint">
-              — অথবা এখানে Cash on Delivery-তে অর্ডার করুন —
-            </p>
-            <h3 className="mb-3 text-center text-lg font-extrabold tracking-tight text-ink">
-              সংক্ষিপ্ত Order Form
-            </h3>
-            <OrderForm
-              publicationSlug={pub.slug}
-              publicationTitle={pub.title}
-              ctaLabel={L.order.ctaLabel || "অর্ডার নিশ্চিত করুন"}
-            />
-          </div>
         </section>
       </div>
     </div>

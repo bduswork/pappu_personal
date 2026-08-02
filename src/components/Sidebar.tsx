@@ -17,6 +17,18 @@ import ProgramMiniBadge from "./ProgramMiniBadge";
 
 const MotionLink = motion.create(Link);
 
+/** Official brand colour per platform (icon sits on a white chip so it pops
+ *  against the blue sidebar). */
+const BRAND_COLOR: Record<SocialLink["icon"], string> = {
+  x: "#000000",
+  facebook: "#1877F2",
+  linkedin: "#0A66C2",
+  youtube: "#FF0000",
+  instagram: "#E4405F",
+  tiktok: "#000000",
+  threads: "#000000",
+};
+
 /** Is the given href the active route (exact or nested)? */
 function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(href + "/");
@@ -331,19 +343,24 @@ function SidebarBody({
         />
       </form>
 
-      {/* Social — only platforms with a URL set in Settings */}
+      {/* Social — brand-coloured icons on white chips, placed right under the
+          search bar (like the reference). Only platforms with a URL set in
+          Settings are shown. */}
       {social.length > 0 && (
-        <div className="mt-auto flex items-center gap-4 border-t border-white/10 pt-5 text-white/80">
+        <div className="mt-7 flex flex-wrap items-center gap-2.5">
           {social.map((s) => (
             <a
               key={s.label}
               href={s.href}
               aria-label={s.label}
-              className="transition-colors hover:text-white"
+              title={s.label}
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-white shadow-sm ring-1 ring-black/5 transition-transform hover:-translate-y-0.5 hover:shadow-md"
               target="_blank"
               rel="noopener noreferrer"
             >
-              <SocialIcon icon={s.icon} className="h-4 w-4" />
+              <span style={{ color: BRAND_COLOR[s.icon] }}>
+                <SocialIcon icon={s.icon} className="h-4.5 w-4.5" />
+              </span>
             </a>
           ))}
         </div>
