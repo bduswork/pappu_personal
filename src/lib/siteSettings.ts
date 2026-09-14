@@ -37,6 +37,10 @@ export type SiteSettings = {
   pillars: Pillar[];
   seo: { title: string; description: string };
   footer: { copyright: string };
+  /** Marketing/analytics. metaPixelId is the public Meta (Facebook) Pixel ID —
+   *  the number from fbq('init', '…'). The CAPI token is a server secret and
+   *  lives in .env (META_CAPI_TOKEN), never here. */
+  analytics: { metaPixelId: string };
 };
 
 export const SOCIAL_PLATFORMS = [
@@ -108,6 +112,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     description: "Builds technology · trains entrepreneurs · creates brands",
   },
   footer: { copyright: "© ABM Whaiduzzaman 2026" },
+  analytics: { metaPixelId: "" },
 };
 
 /**
@@ -144,5 +149,6 @@ export function withDefaults(value: unknown): SiteSettings {
     pillars: Array.isArray(v.pillars) ? (v.pillars as Pillar[]) : DEFAULT_SETTINGS.pillars,
     seo: { ...DEFAULT_SETTINGS.seo, ...(v.seo ?? {}) },
     footer: { ...DEFAULT_SETTINGS.footer, ...(v.footer ?? {}) },
+    analytics: { ...DEFAULT_SETTINGS.analytics, ...(v.analytics ?? {}) },
   };
 }

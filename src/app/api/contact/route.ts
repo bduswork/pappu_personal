@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { sendCapiEvent, capiContextFromRequest } from "@/lib/metaCapi";
 
 export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
 
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
@@ -30,6 +32,15 @@ export async function POST(req: Request) {
 
   await prisma.contactMessage.create({
     data: { name, email, subject: subject || null, message },
+  });
+
+  // Meta Conversions API — server-side Lead (deduped via shared eventId).
+  await sendCapiEvent({
+    eventName: "Lead",
+    eventId: str(body.eventId).slice(0, 100) || undefined,
+    eventSourceUrl: req.headers.get("referer") || undefined,
+    user: { email, firstName: name, ...capiContextFromRequest(req) },
+    customData: { content_name: subject || "Contact", content_category: "contact" },
   });
 
   return NextResponse.json({ ok: true });

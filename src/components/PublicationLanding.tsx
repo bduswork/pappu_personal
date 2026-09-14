@@ -3,6 +3,7 @@ import Reveal from "@/components/motion/Reveal";
 import PulseLink from "@/components/motion/PulseLink";
 import HeroFigure from "@/components/motion/HeroFigure";
 import StickyOrderBar from "@/components/motion/StickyOrderBar";
+import MetaEventOnMount from "@/components/MetaEventOnMount";
 import { RevealGroup, RevealItem } from "@/components/motion/RevealGroup";
 import type { Publication } from "@/lib/publications";
 
@@ -28,9 +29,24 @@ const OfferNote = ({ className = "" }: { className?: string }) => (
 /** Full sales landing page for a publication (e.g. /professionism). */
 export default function PublicationLanding({ pub }: { pub: Publication }) {
   const L = pub.landing;
+  // Numeric unit price for Meta Pixel value (parsed from the display price;
+  // undefined if the price uses non-ASCII digits).
+  const unitPrice = Number((pub.price || "").replace(/[^\d.]/g, "")) || undefined;
 
   return (
     <div className="pb-24">
+      {/* Meta Pixel: viewing a product/landing page */}
+      <MetaEventOnMount
+        event="ViewContent"
+        params={{
+          content_name: pub.title,
+          content_ids: [pub.slug],
+          content_type: "product",
+          value: unitPrice,
+          currency: "BDT",
+        }}
+      />
+
       {/* Sticky order bar — appears on scroll, hides over the order form */}
       <StickyOrderBar
         cover={pub.cover}
@@ -264,6 +280,7 @@ export default function PublicationLanding({ pub }: { pub: Publication }) {
                   publicationSlug={pub.slug}
                   publicationTitle={pub.title}
                   ctaLabel={L.order.ctaLabel || "অর্ডার নিশ্চিত করুন"}
+                  unitPrice={unitPrice}
                 />
               </div>
             </div>

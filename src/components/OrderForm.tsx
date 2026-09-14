@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { metaTrack, newEventId } from "@/lib/metaPixel";
 
 const inputClass =
   "w-full rounded-lg border border-line bg-white px-4 py-3 text-sm text-ink outline-none focus:border-red-500";
@@ -10,10 +11,15 @@ export default function OrderForm({
   publicationSlug,
   publicationTitle,
   ctaLabel = "অর্ডার নিশ্চিত করুন",
+  unitPrice,
+  currency = "BDT",
 }: {
   publicationSlug: string;
   publicationTitle: string;
   ctaLabel?: string;
+  /** Unit price (numeric) for the Meta Pixel Purchase value; omit if unknown. */
+  unitPrice?: number;
+  currency?: string;
 }) {
   const [form, setForm] = useState({ name: "", mobile: "", address: "", quantity: "1" });
   const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
@@ -24,15 +30,30 @@ export default function OrderForm({
     e.preventDefault();
     setState("sending");
     setError("");
+    const eventId = newEventId();
     try {
       const res = await fetch("/api/order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, quantity: Number(form.quantity) || 1, publicationSlug, publicationTitle }),
+        body: JSON.stringify({ ...form, quantity: Number(form.quantity) || 1, publicationSlug, publicationTitle, eventId }),
       });
       const d = await res.json().catch(() => ({}));
-      if (res.ok) setState("sent");
-      else {
+      if (res.ok) {
+        setState("sent");
+        const qty = Number(form.quantity) || 1;
+        metaTrack(
+          "Purchase",
+          {
+            currency,
+            value: unitPrice ? unitPrice * qty : undefined,
+            content_name: publicationTitle,
+            content_ids: [publicationSlug],
+            content_type: "product",
+            num_items: qty,
+          },
+          eventId
+        );
+      } else {
         setState("error");
         setError(d.error || "কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।");
       }

@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { withBookOrdersDefaults } from "@/lib/bookOrders";
+import { getPublicationBySlug } from "@/lib/getPublications";
+import { sendCapiEvent, capiContextFromRequest } from "@/lib/metaCapi";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -48,6 +50,27 @@ export async function POST(req: Request) {
     where: { key: KEY },
     create: { key: KEY, value },
     update: { value },
+  });
+
+  // Meta Conversions API — server-side Purchase (deduped with the browser pixel
+  // via the shared eventId). Price is looked up server-side, not trusted from
+  // the client.
+  const eventId = s(body.eventId).slice(0, 100) || undefined;
+  const pub = publicationSlug ? await getPublicationBySlug(publicationSlug) : null;
+  const unitPrice = pub ? Number((pub.price || "").replace(/[^\d.]/g, "")) || undefined : undefined;
+  await sendCapiEvent({
+    eventName: "Purchase",
+    eventId,
+    eventSourceUrl: req.headers.get("referer") || undefined,
+    user: { phone: mobile, firstName: name, ...capiContextFromRequest(req) },
+    customData: {
+      currency: "BDT",
+      value: unitPrice ? unitPrice * quantity : undefined,
+      content_name: publicationTitle,
+      content_ids: [publicationSlug],
+      content_type: "product",
+      num_items: quantity,
+    },
   });
 
   return NextResponse.json({ ok: true });

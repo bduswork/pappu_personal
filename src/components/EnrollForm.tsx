@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { waLink } from "@/lib/siteSettings";
+import { metaTrack, newEventId } from "@/lib/metaPixel";
 
 const inputClass =
   "w-full rounded-lg border border-line bg-white px-4 py-2.5 text-sm text-ink outline-none focus:border-brand-green";
@@ -43,15 +44,17 @@ export default function EnrollForm({
     // pop-up (it must happen inside the click handler, before the await).
     const wa = enrollWaLink();
     const waTab = wa ? window.open("about:blank", "_blank") : null;
+    const eventId = newEventId();
     try {
       const res = await fetch("/api/enroll", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, programSlug, programName }),
+        body: JSON.stringify({ ...form, programSlug, programName, eventId }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
         setState("sent");
+        metaTrack("Lead", { content_name: programName, content_category: "enroll" }, eventId);
         if (wa) {
           if (waTab) waTab.location.href = wa;
           else window.location.href = wa;

@@ -332,6 +332,27 @@ export default function SettingsPage() {
               </div>
             </div>
           </SectionCard>
+
+          {/* ── Marketing & tracking ── */}
+          <SectionCard
+            title="Marketing & tracking"
+            hint="Meta (Facebook) Pixel. Paste only the numeric Pixel ID — the site adds the tracking code automatically on every page."
+          >
+            <div className="max-w-md">
+              <Field
+                label="Meta Pixel ID"
+                value={s.analytics.metaPixelId}
+                onChange={(v) => update("analytics", { metaPixelId: v.trim() })}
+                placeholder="e.g. 123456789012345"
+              />
+            </div>
+            <p className="mt-2 text-xs text-ink-faint">
+              Find it in Meta Events Manager — it&rsquo;s the number inside{" "}
+              <code className="rounded bg-slate-100 px-1">fbq(&apos;init&apos;, &apos;…&apos;)</code>.
+              Leave empty to turn tracking off. The Conversions API token is a
+              secret and is set in <code className="rounded bg-slate-100 px-1">.env</code>, not here.
+            </p>
+          </SectionCard>
         </div>
       )}
     </div>

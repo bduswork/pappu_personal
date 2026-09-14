@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { metaTrack, newEventId } from "@/lib/metaPixel";
 
 const inputClass =
   "w-full rounded-lg border border-line bg-white px-4 py-2.5 text-sm text-ink outline-none focus:border-brand-green";
@@ -22,15 +23,17 @@ export default function ContactForm({ subjects }: { subjects: string[] }) {
     e.preventDefault();
     setState("sending");
     setError("");
+    const eventId = newEventId();
     try {
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, eventId }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
         setState("sent");
+        metaTrack("Lead", { content_name: form.subject || "Contact", content_category: "contact" }, eventId);
       } else {
         setState("error");
         setError(data.error || "Something went wrong. Please try again.");
