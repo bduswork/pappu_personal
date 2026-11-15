@@ -2,20 +2,25 @@
 
 import { motion } from "framer-motion";
 import type { ReactNode } from "react";
+import { fireMetaEvent, type MetaPixelEvent } from "@/lib/metaPixel";
 
-/** Red order CTA with a gentle attention pulse + hover/tap feedback. */
+/** Red order CTA with a gentle attention pulse + hover/tap feedback.
+ *  Optional `pixel` fires a Meta Pixel event on click. */
 export default function PulseLink({
   href,
   children,
   className = "",
+  pixel,
 }: {
   href: string;
   children: ReactNode;
   className?: string;
+  pixel?: MetaPixelEvent;
 }) {
   return (
     <motion.a
       href={href}
+      onClick={() => fireMetaEvent(pixel)}
       whileHover={{ scale: 1.05 }}
       whileTap={{ scale: 0.96 }}
       animate={{ scale: [1, 1.035, 1] }}

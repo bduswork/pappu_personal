@@ -42,3 +42,31 @@ export function metaTrackCustom(event: string, params?: Record<string, unknown>)
   const fbq = getFbq();
   if (fbq) fbq("trackCustom", event, params);
 }
+
+/**
+ * A plain-data description of a pixel event, so a server component can hand it
+ * to a client button as a prop (functions can't cross that boundary).
+ */
+export type MetaPixelEvent = {
+  event: string;
+  params?: Record<string, unknown>;
+  /** true → trackCustom (non-standard event name). Default: standard event. */
+  custom?: boolean;
+  /** true → fire at most once per page load (per event name + path), so
+   *  repeated clicks don't inflate the count. */
+  once?: boolean;
+};
+
+const firedOnce = new Set<string>();
+
+/** Fire a MetaPixelEvent (e.g. from a button's onClick). Safe no-op without the pixel. */
+export function fireMetaEvent(ev: MetaPixelEvent | undefined) {
+  if (!ev || !getFbq()) return;
+  if (ev.once) {
+    const key = `${ev.event}@${window.location.pathname}`;
+    if (firedOnce.has(key)) return;
+    firedOnce.add(key);
+  }
+  if (ev.custom) metaTrackCustom(ev.event, ev.params);
+  else metaTrack(ev.event, ev.params);
+}

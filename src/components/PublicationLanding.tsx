@@ -4,8 +4,10 @@ import PulseLink from "@/components/motion/PulseLink";
 import HeroFigure from "@/components/motion/HeroFigure";
 import StickyOrderBar from "@/components/motion/StickyOrderBar";
 import MetaEventOnMount from "@/components/MetaEventOnMount";
+import TrackedLink from "@/components/TrackedLink";
 import { RevealGroup, RevealItem } from "@/components/motion/RevealGroup";
 import type { Publication } from "@/lib/publications";
+import type { MetaPixelEvent } from "@/lib/metaPixel";
 
 const Check = () => (
   <svg viewBox="0 0 24 24" className="mt-0.5 h-5 w-5 shrink-0 text-green-600" fill="none" stroke="currentColor" strokeWidth="2.5">
@@ -33,19 +35,41 @@ export default function PublicationLanding({ pub }: { pub: Publication }) {
   // undefined if the price uses non-ASCII digits).
   const unitPrice = Number((pub.price || "").replace(/[^\d.]/g, "")) || undefined;
 
+  // ── Meta Pixel events for the page's buttons ──
+  const product = {
+    content_name: pub.title,
+    content_ids: [pub.slug],
+    content_type: "product",
+    value: unitPrice,
+    currency: "BDT",
+  };
+  // "Order" buttons (scroll to the COD form) → InitiateCheckout, once per page
+  // load; button_location records which button the reader clicked first.
+  const checkoutPixel = (button_location: string): MetaPixelEvent => ({
+    event: "InitiateCheckout",
+    params: { ...product, num_items: 1, button_location },
+    once: true,
+  });
+  // External "order online" buttons (e.g. Rokomari) → custom event. Not a
+  // Purchase: the sale happens off-site and we can't confirm it.
+  let buyHost = "";
+  try {
+    buyHost = pub.buyLink ? new URL(pub.buyLink).hostname.replace(/^www\./, "") : "";
+  } catch {
+    /* malformed link — leave blank */
+  }
+  const buyOnlinePixel = (button_location: string): MetaPixelEvent => ({
+    event: "OrderOnlineClick",
+    custom: true,
+    params: { ...product, destination: buyHost, button_location },
+    once: true,
+  });
+
   return (
     <div className="pb-24">
       {/* Meta Pixel: viewing a product/landing page */}
-      <MetaEventOnMount
-        event="ViewContent"
-        params={{
-          content_name: pub.title,
-          content_ids: [pub.slug],
-          content_type: "product",
-          value: unitPrice,
-          currency: "BDT",
-        }}
-      />
+      <MetaEventOnMount event="ViewContent" params={product} />
+
 
       {/* Sticky order bar — appears on scroll, hides over the order form */}
       <StickyOrderBar
@@ -55,6 +79,7 @@ export default function PublicationLanding({ pub }: { pub: Publication }) {
         originalPrice={pub.originalPrice}
         discountLabel={pub.discountLabel}
         ctaLabel={L.hero.ctaLabel || "অর্ডার করুন"}
+        pixel={checkoutPixel("sticky_bar")}
       />
 
       {/* ── Hero ───────────────────────────────────── */}
@@ -88,18 +113,19 @@ export default function PublicationLanding({ pub }: { pub: Publication }) {
             </div>
 
             <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-              <PulseLink href="#order" className="w-full sm:w-auto">
+              <PulseLink href="#order" className="w-full sm:w-auto" pixel={checkoutPixel("hero")}>
                 {L.hero.ctaLabel}
               </PulseLink>
               {pub.buyLink && (
-                <a
+                <TrackedLink
                   href={pub.buyLink}
                   target="_blank"
                   rel="noopener noreferrer"
+                  pixel={buyOnlinePixel("hero")}
                   className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-white/40 bg-white/10 px-6 py-4 text-sm font-semibold text-white transition-colors hover:bg-white/20 sm:w-auto"
                 >
                   {pub.buyLabel || "Order online"}
-                </a>
+                </TrackedLink>
               )}
             </div>
             <div className="mt-4">
@@ -143,7 +169,7 @@ export default function PublicationLanding({ pub }: { pub: Publication }) {
             </Reveal>
           )}
           <div className="mt-6">
-            <PulseLink href="#order" className="w-full sm:w-auto">
+            <PulseLink href="#order" className="w-full sm:w-auto" pixel={checkoutPixel("problems")}>
               {L.problems.ctaLabel}
             </PulseLink>
           </div>
@@ -253,7 +279,7 @@ export default function PublicationLanding({ pub }: { pub: Publication }) {
             <h2 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">{L.closing.heading}</h2>
             <p className="mx-auto mt-4 max-w-2xl leading-relaxed text-ink-soft">{L.closing.body}</p>
             <div className="mt-6 flex flex-col items-center gap-2">
-              <PulseLink href="#order" className="w-full sm:w-auto">
+              <PulseLink href="#order" className="w-full sm:w-auto" pixel={checkoutPixel("closing")}>
                 {L.closing.ctaLabel}
               </PulseLink>
               <OfferNote />
@@ -301,14 +327,15 @@ export default function PublicationLanding({ pub }: { pub: Publication }) {
               {pub.buyLink && (
                 <>
                   <p className="mt-4 text-sm font-semibold text-white/85">— অথবা অনলাইনে —</p>
-                  <a
+                  <TrackedLink
                     href={pub.buyLink}
                     target="_blank"
                     rel="noopener noreferrer"
+                    pixel={buyOnlinePixel("order_section")}
                     className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white px-6 py-3 text-sm font-bold text-red-700 transition-colors hover:bg-white/90"
                   >
                     {pub.buyLabel || "Order online"}
-                  </a>
+                  </TrackedLink>
                 </>
               )}
             </div>

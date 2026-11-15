@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { fireMetaEvent, type MetaPixelEvent } from "@/lib/metaPixel";
 
 /** A slim order bar pinned to the bottom of the viewport. It appears once the
  *  reader has scrolled past the hero and hides again while the main order
@@ -13,6 +14,7 @@ export default function StickyOrderBar({
   originalPrice,
   discountLabel,
   ctaLabel,
+  pixel,
 }: {
   cover?: string;
   title: string;
@@ -20,6 +22,8 @@ export default function StickyOrderBar({
   originalPrice?: string;
   discountLabel?: string;
   ctaLabel: string;
+  /** Meta Pixel event fired when the CTA is clicked. */
+  pixel?: MetaPixelEvent;
 }) {
   const [show, setShow] = useState(false);
 
@@ -75,6 +79,7 @@ export default function StickyOrderBar({
             </div>
             <motion.a
               href="#order"
+              onClick={() => fireMetaEvent(pixel)}
               whileHover={{ scale: 1.04 }}
               whileTap={{ scale: 0.96 }}
               animate={{ scale: [1, 1.04, 1] }}
