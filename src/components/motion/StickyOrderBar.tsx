@@ -15,6 +15,8 @@ export default function StickyOrderBar({
   discountLabel,
   ctaLabel,
   pixel,
+  waHref,
+  waPixel,
 }: {
   cover?: string;
   title: string;
@@ -24,6 +26,10 @@ export default function StickyOrderBar({
   ctaLabel: string;
   /** Meta Pixel event fired when the CTA is clicked. */
   pixel?: MetaPixelEvent;
+  /** WhatsApp chat link (wa.me) — shows a WhatsApp button beside the CTA. */
+  waHref?: string;
+  /** Meta Pixel Contact event fired when the WhatsApp button is tapped. */
+  waPixel?: MetaPixelEvent;
 }) {
   const [show, setShow] = useState(false);
 
@@ -77,6 +83,20 @@ export default function StickyOrderBar({
                 )}
               </p>
             </div>
+            {waHref && (
+              <a
+                href={waHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => fireMetaEvent(waPixel)}
+                aria-label="WhatsApp-এ প্রশ্ন করুন"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-green-700 text-white shadow-md transition-colors hover:bg-green-800"
+              >
+                <svg viewBox="0 0 24 24" className="h-5.5 w-5.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
+                </svg>
+              </a>
+            )}
             <motion.a
               href="#order"
               onClick={() => fireMetaEvent(pixel)}

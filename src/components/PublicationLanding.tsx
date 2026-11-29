@@ -1,4 +1,5 @@
 import OrderForm from "@/components/OrderForm";
+import OfferCountdown from "@/components/OfferCountdown";
 import Reveal from "@/components/motion/Reveal";
 import PulseLink from "@/components/motion/PulseLink";
 import HeroFigure from "@/components/motion/HeroFigure";
@@ -6,7 +7,17 @@ import StickyOrderBar from "@/components/motion/StickyOrderBar";
 import MetaEventOnMount from "@/components/MetaEventOnMount";
 import TrackedLink from "@/components/TrackedLink";
 import { RevealGroup, RevealItem } from "@/components/motion/RevealGroup";
-import type { Publication } from "@/lib/publications";
+import {
+  currentPrice,
+  deliveryLine,
+  offerEndLabel,
+  offerInfo,
+  offerMessage,
+  taka,
+  visibleReviews,
+  type Publication,
+} from "@/lib/publications";
+import { waLink } from "@/lib/siteSettings";
 import type { MetaPixelEvent } from "@/lib/metaPixel";
 
 const Check = () => (
@@ -15,46 +26,83 @@ const Check = () => (
   </svg>
 );
 
-/** Small urgency pill used under the main CTAs (reads well on light or dark). */
-const OfferNote = ({ className = "" }: { className?: string }) => (
-  <span
-    className={`inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-red-600 shadow-sm ring-1 ring-red-200 ${className}`}
-  >
-    <span className="relative flex h-1.5 w-1.5">
-      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-500 opacity-75" />
-      <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-red-500" />
-    </span>
-    সীমিত সময়ের অফার · Limited Time
-  </span>
+const icon = "h-5 w-5 shrink-0";
+const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+const CashIcon = () => (
+  <svg viewBox="0 0 24 24" className={icon} {...stroke} aria-hidden>
+    <rect x="2" y="6" width="20" height="12" rx="2" />
+    <circle cx="12" cy="12" r="2.5" />
+  </svg>
+);
+const TruckIcon = () => (
+  <svg viewBox="0 0 24 24" className={icon} {...stroke} aria-hidden>
+    <path d="M3 7h11v9H3z" />
+    <path d="M14 10h4l3 3v3h-7" />
+    <circle cx="7" cy="17.5" r="1.6" />
+    <circle cx="17.5" cy="17.5" r="1.6" />
+  </svg>
+);
+const ChatIcon = ({ className = icon }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" className={className} {...stroke} aria-hidden>
+    <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
+  </svg>
+);
+const PhoneIcon = ({ className = icon }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" className={className} {...stroke} aria-hidden>
+    <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z" />
+  </svg>
 );
 
+/** Shown instead of the countdown when it is switched off in admin:
+ *  "অফারটি সীমিত সময়ের জন্য!" (+ "— শেষ হবে ৭ ডিসেম্বর" when an end date is set). */
+const LimitedOfferNote = ({ endsAt }: { endsAt: string }) => {
+  const date = offerEndLabel(endsAt);
+  return (
+    <span className="inline-flex items-center gap-2 rounded-full border border-red-200 bg-white px-3.5 py-1.5 text-[13px] font-bold text-red-700 shadow-sm">
+      <span className="relative flex h-2 w-2">
+        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-500 opacity-75" />
+        <span className="relative inline-flex h-2 w-2 rounded-full bg-red-500" />
+      </span>
+      অফারটি সীমিত সময়ের জন্য!{date && <> — শেষ হবে {date}</>}
+    </span>
+  );
+};
+
+/** Contact numbers for the page's WhatsApp / call buttons (Admin → Settings → Contact). */
+export type LandingContact = { whatsapp: string; phone: string };
+
 /** Full sales landing page for a publication (e.g. /professionism). */
-export default function PublicationLanding({ pub }: { pub: Publication }) {
+export default function PublicationLanding({ pub, contact }: { pub: Publication; contact: LandingContact }) {
   const L = pub.landing;
-  // Numeric unit price for Meta Pixel value (parsed from the display price;
-  // undefined if the price uses non-ASCII digits).
-  const unitPrice = Number((pub.price || "").replace(/[^\d.]/g, "")) || undefined;
+  const now = Date.now();
+  const offer = offerInfo(pub, now);
+  const unitPrice = currentPrice(pub, now);
+  const offerMsg = offerMessage(pub, now); // "countdown" | "limited" | "none"
+  const reviews = visibleReviews(pub);
+  const delivery = pub.deliveryCharge;
+  const deliveryText = deliveryLine(delivery);
 
   // ── Meta Pixel events for the page's buttons ──
   const product = {
     content_name: pub.title,
     content_ids: [pub.slug],
     content_type: "product",
-    value: unitPrice,
+    value: unitPrice || undefined,
     currency: "BDT",
   };
-  // "Order" buttons (scroll to the COD form) → InitiateCheckout, once per page
-  // load; button_location records which button the reader clicked first.
+  // Order buttons + starting the form → InitiateCheckout, once per page load;
+  // button_location records where the reader started.
   const checkoutPixel = (button_location: string): MetaPixelEvent => ({
     event: "InitiateCheckout",
     params: { ...product, num_items: 1, button_location },
     once: true,
   });
-  // External "order online" buttons (e.g. Rokomari) → custom event. Not a
-  // Purchase: the sale happens off-site and we can't confirm it.
+  // External store (e.g. Rokomari) → custom event. Not a Purchase: the sale
+  // happens off-site and we can't confirm it. Only shown when switched on.
+  const showBuy = pub.showBuyLink && !!pub.buyLink;
   let buyHost = "";
   try {
-    buyHost = pub.buyLink ? new URL(pub.buyLink).hostname.replace(/^www\./, "") : "";
+    buyHost = showBuy ? new URL(pub.buyLink).hostname.replace(/^www\./, "") : "";
   } catch {
     /* malformed link — leave blank */
   }
@@ -64,22 +112,35 @@ export default function PublicationLanding({ pub }: { pub: Publication }) {
     params: { ...product, destination: buyHost, button_location },
     once: true,
   });
+  // WhatsApp / call → Contact, once per method per page load.
+  const waHref = pub.showWhatsApp
+    ? waLink(contact.whatsapp, `আসসালামু আলাইকুম, “${pub.title}” বইটি সম্পর্কে জানতে চাই।`)
+    : "";
+  const phone = (contact.phone || "").replace(/[^\d+]/g, "");
+  const telHref = pub.showCall && phone ? `tel:${phone}` : "";
+  const contactPixel = (method: "whatsapp" | "call", button_location: string): MetaPixelEvent => ({
+    event: "Contact",
+    params: { content_name: pub.title, content_ids: [pub.slug], contact_method: method, button_location },
+    once: true,
+    onceKey: `Contact:${method}`,
+  });
 
   return (
     <div className="pb-24">
       {/* Meta Pixel: viewing a product/landing page */}
       <MetaEventOnMount event="ViewContent" params={product} />
 
-
       {/* Sticky order bar — appears on scroll, hides over the order form */}
       <StickyOrderBar
         cover={pub.cover}
         title={pub.title}
-        price={pub.price}
-        originalPrice={pub.originalPrice}
-        discountLabel={pub.discountLabel}
-        ctaLabel={L.hero.ctaLabel || "অর্ডার করুন"}
+        price={taka(unitPrice)}
+        originalPrice={offer.active ? taka(pub.originalPrice) : undefined}
+        discountLabel={offer.active && pub.discountLabel ? pub.discountLabel : undefined}
+        ctaLabel="অর্ডার করুন"
         pixel={checkoutPixel("sticky_bar")}
+        waHref={waHref || undefined}
+        waPixel={contactPixel("whatsapp", "sticky_bar")}
       />
 
       {/* ── Hero ───────────────────────────────────── */}
@@ -100,43 +161,77 @@ export default function PublicationLanding({ pub }: { pub: Publication }) {
             </p>
 
             {/* Price */}
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <span className="text-3xl font-extrabold">{pub.price}</span>
-              {pub.originalPrice && (
-                <span className="text-lg text-white/50 line-through">{pub.originalPrice}</span>
-              )}
-              {pub.discountLabel && (
-                <span className="rounded-full bg-red-600 px-3 py-1 text-xs font-bold uppercase tracking-wide">
-                  {pub.discountLabel}
-                </span>
-              )}
-            </div>
+            {unitPrice > 0 && (
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                <span className="text-3xl font-extrabold sm:text-4xl">{taka(unitPrice)}</span>
+                {offer.active && (
+                  <span className="text-lg text-white/55 line-through">{taka(pub.originalPrice)}</span>
+                )}
+                {offer.active && pub.discountLabel && (
+                  <span className="rounded-full bg-red-600 px-3 py-1 text-xs font-bold uppercase tracking-wide">
+                    {pub.discountLabel}
+                  </span>
+                )}
+              </div>
+            )}
 
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+            {/* Countdown to the offer end date — or, when the countdown is
+                switched off in admin, the "limited time" line instead */}
+            {offerMsg === "countdown" && (
+              <div className="mt-5">
+                <OfferCountdown endsAt={pub.offerEndsAt} />
+              </div>
+            )}
+            {offerMsg === "limited" && (
+              <div className="mt-4">
+                <LimitedOfferNote endsAt={pub.offerEndsAt} />
+              </div>
+            )}
+
+            <div className="mt-6">
               <PulseLink href="#order" className="w-full sm:w-auto" pixel={checkoutPixel("hero")}>
                 {L.hero.ctaLabel}
               </PulseLink>
-              {pub.buyLink && (
-                <TrackedLink
-                  href={pub.buyLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  pixel={buyOnlinePixel("hero")}
-                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-white/40 bg-white/10 px-6 py-4 text-sm font-semibold text-white transition-colors hover:bg-white/20 sm:w-auto"
-                >
-                  {pub.buyLabel || "Order online"}
-                </TrackedLink>
-              )}
             </div>
-            <div className="mt-4">
-              <OfferNote />
-            </div>
-            {pub.deliveryNote && <p className="mt-3 text-sm text-white/70">{pub.deliveryNote}</p>}
-          </Reveal>
 
+            {/* Trust lines */}
+            <ul className="mt-6 space-y-3 text-sm text-white sm:text-[15px]">
+              <li className="flex items-center gap-2.5">
+                <CashIcon />
+                <span>
+                  <b>Cash on Delivery</b> — বই হাতে পেয়ে টাকা দিন
+                </span>
+              </li>
+              <li className="flex items-center gap-2.5">
+                <TruckIcon />
+                <span>{deliveryText}</span>
+              </li>
+              {waHref && (
+                <li className="flex items-center gap-2.5">
+                  <ChatIcon />
+                  <span>
+                    প্রশ্ন আছে?{" "}
+                    <TrackedLink
+                      href={waHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      pixel={contactPixel("whatsapp", "hero")}
+                      className="font-bold text-white underline underline-offset-2 hover:text-white/85"
+                    >
+                      WhatsApp-এ জিজ্ঞেস করুন
+                    </TrackedLink>
+                  </span>
+                </li>
+              )}
+            </ul>
+          </Reveal>
           {/* Hero image — framed portrait / cover */}
           <Reveal delay={0.15}>
-            <HeroFigure cover={pub.cover} title={pub.title} discountLabel={pub.discountLabel} />
+            <HeroFigure
+              cover={pub.cover}
+              title={pub.title}
+              discountLabel={offer.active && pub.discountLabel ? pub.discountLabel : undefined}
+            />
           </Reveal>
         </div>
       </section>
@@ -273,73 +368,130 @@ export default function PublicationLanding({ pub }: { pub: Publication }) {
           </Reveal>
         </section>
 
+        {/* ── Reader reviews (only real ones, shown with the reader's permission) ── */}
+        {reviews.length > 0 && (
+          <section className="mt-14 sm:mt-16">
+            <Reveal>
+              <h2 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">পাঠকেরা যা বলছেন</h2>
+            </Reveal>
+            <RevealGroup className="mt-6 grid gap-4 sm:grid-cols-2">
+              {reviews.map((r) => (
+                <RevealItem key={r.id}>
+                  <figure className="h-full rounded-2xl border border-line bg-white p-5 sm:p-6">
+                    <svg viewBox="0 0 24 24" className="h-7 w-7 text-brand-blue-soft" fill="currentColor" aria-hidden>
+                      <path d="M4 11h5v8H3v-6c0-4 2-6 6-7v2c-2 .6-3 1.6-3 3zm11 0h5v8h-6v-6c0-4 2-6 6-7v2c-2 .6-3 1.6-3 3z" />
+                    </svg>
+                    <blockquote className="mt-2 whitespace-pre-line leading-relaxed text-ink-soft">{r.text}</blockquote>
+                    <figcaption className="mt-4 flex items-center gap-3">
+                      {r.photo ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={r.photo} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
+                      ) : (
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 font-extrabold text-ink-faint">
+                          {(r.name || "?").slice(0, 1)}
+                        </span>
+                      )}
+                      <div className="min-w-0">
+                        {r.name && <div className="text-sm font-bold text-ink">{r.name}</div>}
+                        {r.role && <div className="text-xs text-ink-soft">{r.role}</div>}
+                      </div>
+                    </figcaption>
+                  </figure>
+                </RevealItem>
+              ))}
+            </RevealGroup>
+          </section>
+        )}
+
         {/* ── Closing ──────────────────────────────── */}
         <section className="mt-14 text-center sm:mt-16">
           <Reveal>
             <h2 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">{L.closing.heading}</h2>
             <p className="mx-auto mt-4 max-w-2xl leading-relaxed text-ink-soft">{L.closing.body}</p>
-            <div className="mt-6 flex flex-col items-center gap-2">
+            <div className="mt-6 flex flex-col items-center gap-3">
               <PulseLink href="#order" className="w-full sm:w-auto" pixel={checkoutPixel("closing")}>
                 {L.closing.ctaLabel}
               </PulseLink>
-              <OfferNote />
+              {offerMsg === "countdown" && <OfferCountdown endsAt={pub.offerEndsAt} variant="pill" />}
+              {offerMsg === "limited" && <LimitedOfferNote endsAt={pub.offerEndsAt} />}
             </div>
           </Reveal>
         </section>
 
         {/* ── Order ────────────────────────────────── */}
         <section id="order" className="mt-14 scroll-mt-20 sm:mt-16">
-          {/* Cash on Delivery form — the primary way to order (on top) */}
+          {/* Cash on Delivery form — the one way to order on this page */}
           <Reveal>
-            <div className="mx-auto max-w-lg rounded-3xl border-2 border-red-500 bg-red-50 p-6 text-center shadow-sm sm:p-8">
-              <span className="inline-block rounded-full bg-red-600 px-4 py-1 text-xs font-extrabold uppercase tracking-wide text-white">
-                Cash on Delivery
-              </span>
-              <h2 className="mt-3 text-2xl font-extrabold leading-tight tracking-tight text-red-700 sm:text-3xl">
-                এখানেই Cash on Delivery-তে অর্ডার করুন
-              </h2>
-              <p className="mt-2 text-sm font-semibold text-ink-soft">
-                নিচের ফর্মটি পূরণ করুন — সারা বাংলাদেশে ডেলিভারি।
-              </p>
-              <div className="mt-5 text-left">
+            <div className="mx-auto max-w-lg rounded-3xl border-2 border-red-500 bg-red-50 p-5 shadow-sm sm:p-8">
+              <div className="text-center">
+                <span className="inline-block rounded-full bg-red-600 px-4 py-1 text-xs font-extrabold uppercase tracking-wide text-white">
+                  Cash on Delivery
+                </span>
+                <h2 className="mt-3 text-2xl font-extrabold leading-tight tracking-tight text-red-700 sm:text-3xl">
+                  এখানেই Cash on Delivery-তে অর্ডার করুন
+                </h2>
+                <p className="mt-2 text-sm font-semibold text-ink-soft">নিচের ফর্মটি পূরণ করুন — {deliveryText}।</p>
+              </div>
+              <div className="mt-5">
                 <OrderForm
                   publicationSlug={pub.slug}
                   publicationTitle={pub.title}
                   ctaLabel={L.order.ctaLabel || "অর্ডার নিশ্চিত করুন"}
                   unitPrice={unitPrice}
+                  deliveryCharge={delivery}
+                  startPixel={checkoutPixel("form")}
                 />
               </div>
             </div>
           </Reveal>
 
-          {/* Price summary + online (Rokomari) option — below */}
-          <Reveal>
-            <div className="mx-auto mt-6 max-w-lg rounded-3xl bg-gradient-to-br from-red-600 to-red-700 p-6 text-center text-white sm:p-8">
-              <h3 className="text-xl font-extrabold tracking-tight sm:text-2xl">{L.order.heading}</h3>
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-1 text-sm font-semibold">
-                <span>
-                  বইয়ের মূল্য: {pub.price}
-                  {pub.originalPrice && <span className="ml-2 text-white/60 line-through">{pub.originalPrice}</span>}
-                </span>
-                {pub.deliveryCharge && <span>Delivery Charge: {pub.deliveryCharge}</span>}
+          {/* Questions? WhatsApp / call (numbers from Admin → Settings → Contact) */}
+          {(waHref || telHref) && (
+            <Reveal>
+              <div className="mx-auto mt-5 max-w-lg rounded-3xl border border-line bg-white p-5 text-center sm:p-6">
+                <p className="text-base font-extrabold text-ink">অর্ডার নিয়ে কোনো প্রশ্ন?</p>
+                <p className="mt-1 text-sm text-ink-soft">সরাসরি আমাদের সাথে কথা বলুন</p>
+                <div className={`mt-4 grid gap-3 ${waHref && telHref ? "grid-cols-2" : "grid-cols-1"}`}>
+                  {waHref && (
+                    <TrackedLink
+                      href={waHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      pixel={contactPixel("whatsapp", "help_box")}
+                      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-green-700 px-4 text-[15px] font-bold text-white transition-colors hover:bg-green-800"
+                    >
+                      <ChatIcon /> WhatsApp
+                    </TrackedLink>
+                  )}
+                  {telHref && (
+                    <TrackedLink
+                      href={telHref}
+                      pixel={contactPixel("call", "help_box")}
+                      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-brand-blue-dark px-4 text-[15px] font-bold text-brand-blue-dark transition-colors hover:bg-brand-blue-tint"
+                    >
+                      <PhoneIcon /> কল করুন
+                    </TrackedLink>
+                  )}
+                </div>
               </div>
-              {L.order.paymentNote && <p className="mt-2 text-sm text-white/85">{L.order.paymentNote}</p>}
-              {pub.buyLink && (
-                <>
-                  <p className="mt-4 text-sm font-semibold text-white/85">— অথবা অনলাইনে —</p>
-                  <TrackedLink
-                    href={pub.buyLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    pixel={buyOnlinePixel("order_section")}
-                    className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white px-6 py-3 text-sm font-bold text-red-700 transition-colors hover:bg-white/90"
-                  >
-                    {pub.buyLabel || "Order online"}
-                  </TrackedLink>
-                </>
-              )}
-            </div>
-          </Reveal>
+            </Reveal>
+          )}
+
+          {/* External store — only when switched on in admin (off during ad campaigns) */}
+          {showBuy && (
+            <p className="mx-auto mt-5 max-w-lg text-center text-sm text-ink-soft">
+              অথবা অনলাইনে:{" "}
+              <TrackedLink
+                href={pub.buyLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                pixel={buyOnlinePixel("order_section")}
+                className="font-bold text-brand-blue-dark underline underline-offset-2"
+              >
+                {pub.buyLabel || "Order online"}
+              </TrackedLink>
+            </p>
+          )}
         </section>
       </div>
     </div>

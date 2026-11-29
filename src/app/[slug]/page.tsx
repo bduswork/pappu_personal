@@ -4,6 +4,7 @@ import SiteChrome from "@/components/SiteChrome";
 import { getCustomPageBySlug } from "@/lib/getCustomPages";
 import { getPublicationBySlug } from "@/lib/getPublications";
 import { isPagePublished } from "@/lib/getPageStatus";
+import { getSettings } from "@/lib/getSettings";
 import PublicationLanding from "@/components/PublicationLanding";
 
 export const dynamic = "force-dynamic";
@@ -33,7 +34,9 @@ export default async function DynamicSlugPage({
   const pub = await getPublicationBySlug(slug);
   if (pub) {
     if (!(await isPagePublished(`/${slug}`))) notFound();
-    return <PublicationLanding pub={pub} />;
+    // WhatsApp / call numbers come from Admin → Settings → Contact.
+    const { contact } = await getSettings();
+    return <PublicationLanding pub={pub} contact={{ whatsapp: contact.whatsapp, phone: contact.phone }} />;
   }
 
   // 2) Admin-created custom page — a regular page, so keep the sidebar shell.

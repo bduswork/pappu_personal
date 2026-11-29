@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getPublications } from "@/lib/getPublications";
 import { getPageStatusMap } from "@/lib/getPageStatus";
 import { isPublished } from "@/lib/pageStatus";
+import { currentPrice, offerInfo, taka } from "@/lib/publications";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,7 @@ export default async function PublicationsPage() {
   if (!isPublished(status, "/publications")) notFound();
 
   const list = (await getPublications()).filter((p) => isPublished(status, `/${p.slug}`));
+  const now = Date.now();
 
   return (
     <div>
@@ -70,13 +72,13 @@ export default async function PublicationsPage() {
                   {p.shortDescription && (
                     <p className="mt-3 leading-relaxed text-ink-soft">{p.shortDescription}</p>
                   )}
-                  {p.price && (
+                  {currentPrice(p, now) > 0 && (
                     <div className="mt-4 flex flex-wrap items-center gap-2">
-                      <span className="text-xl font-extrabold text-ink">{p.price}</span>
-                      {p.originalPrice && (
-                        <span className="text-sm text-ink-faint line-through">{p.originalPrice}</span>
+                      <span className="text-xl font-extrabold text-ink">{taka(currentPrice(p, now))}</span>
+                      {offerInfo(p, now).active && (
+                        <span className="text-sm text-ink-faint line-through">{taka(p.originalPrice)}</span>
                       )}
-                      {p.discountLabel && (
+                      {offerInfo(p, now).active && p.discountLabel && (
                         <span className="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-600">
                           {p.discountLabel}
                         </span>

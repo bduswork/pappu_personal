@@ -6,6 +6,11 @@
  * (Client-safe: no Prisma here.)
  */
 
+import { asciiDigits } from "./bdMobile";
+
+/** Delivery charge (৳) when none is stored — Steadfast Pick-n-Drop, all of Bangladesh. */
+export const DEFAULT_DELIVERY_CHARGE = 80;
+
 export type LearnItem = { id: string; title: string; description: string };
 
 export type PublicationLanding = {
@@ -24,6 +29,19 @@ export type PublicationLanding = {
   closing: { heading: string; body: string; ctaLabel: string };
 };
 
+/** A real reader's review. Only shown when `permitted` (the reader agreed). */
+export type Review = {
+  id: string;
+  name: string;
+  role: string; // e.g. "Engineer · Dhaka"
+  text: string;
+  photo: string;
+  permitted: boolean;
+};
+
+/** What the page shows once the offer end date has passed. */
+export type AfterOffer = "original" | "keep";
+
 export type Publication = {
   id: string;
   slug: string;
@@ -33,14 +51,21 @@ export type Publication = {
   publisher: string; // e.g. কেন্দ্রবিন্দু
   category: string; // e.g. প্রফেশনাল, জার্নাল ও রেফারেন্স
   cover: string; // book cover image
-  price: string; // selling price, e.g. "৳602"
-  originalPrice: string; // struck-through price, e.g. "৳700"
+  price: number; // ৳, selling price (e.g. 602)
+  originalPrice: number; // ৳, struck-through price while the offer runs (0 = none)
   discountLabel: string; // e.g. "14% OFF"
-  deliveryCharge: string; // e.g. "৳60"
-  deliveryNote: string; // e.g. "সারা বাংলাদেশে Home Delivery"
-  buyLink: string; // external store link (e.g. Rokomari)
+  deliveryCharge: number; // ৳ per order, same for all of Bangladesh (0 = free delivery)
+  deliveryNote: string; // legacy free text — kept in the data, no longer shown
+  offerEndsAt: string; // ISO date-time the offer ends ("" = no end date, no countdown)
+  afterOffer: AfterOffer; // after offerEndsAt: "original" price or "keep" the offer price
+  showCountdown: boolean; // countdown to offerEndsAt on the page
+  showWhatsApp: boolean; // WhatsApp buttons (number from Settings → Contact)
+  showCall: boolean; // call button (phone from Settings → Contact)
+  showBuyLink: boolean; // external store button (e.g. Rokomari) on the page
+  buyLink: string; // external store link (e.g. Rokomari) — kept even while hidden
   buyLabel: string; // label for the external buy button
   shortDescription: string; // used on the /publications list row
+  reviews: Review[];
   landing: PublicationLanding;
 };
 
@@ -159,22 +184,130 @@ export const DEFAULT_PUBLICATIONS: Publication[] = [
     publisher: "কেন্দ্রবিন্দু",
     category: "প্রফেশনাল, জার্নাল ও রেফারেন্স",
     cover: "",
-    price: "৳602",
-    originalPrice: "৳700",
+    price: 602,
+    originalPrice: 700,
     discountLabel: "14% OFF",
-    deliveryCharge: "৳[চার্জ]",
-    deliveryNote: "সমগ্র বাংলাদেশে হোম ডেলিভারি · Cash on Delivery",
+    deliveryCharge: DEFAULT_DELIVERY_CHARGE,
+    deliveryNote: "",
+    offerEndsAt: "",
+    afterOffer: "original",
+    showCountdown: true,
+    showWhatsApp: true,
+    showCall: true,
+    showBuyLink: false,
     buyLink: "https://www.rokomari.com/book/559822/professionism",
     buyLabel: "Rokomari-তে অর্ডার করুন",
     shortDescription:
       "“প্রফেশনইজম” একটি ভিন্নধর্মী বই, যা কাজ, পেশা এবং পেশাদারিত্বকে নতুনভাবে দেখার আহ্বান জানায় — ৫৮টি Practical Chapter, Case Study ও ৩০ দিনের Challenge সহ।",
+    reviews: [],
     landing: PROFESSIONISM_LANDING,
   },
 ];
 
+// ── money, offer and delivery helpers (used by the page, the API and admin) ──
+
+/** "৳602", "৳1,204" — ASCII digits, as on the rest of the site. */
+export function taka(n: number): string {
+  return `৳${Math.round(n).toLocaleString("en-US")}`;
+}
+
+export type OfferInfo = {
+  hasDiscount: boolean; // originalPrice above price
+  endsAtMs: number | null; // offer end, if one is set
+  ended: boolean; // the end date has passed
+  active: boolean; // discount is running now → show strike-through + badge
+};
+
+export function offerInfo(p: Publication, nowMs: number): OfferInfo {
+  const hasDiscount = p.price > 0 && p.originalPrice > p.price;
+  const t = p.offerEndsAt ? Date.parse(p.offerEndsAt) : NaN;
+  const endsAtMs = Number.isFinite(t) ? t : null;
+  const ended = endsAtMs !== null && nowMs >= endsAtMs;
+  return { hasDiscount, endsAtMs, ended, active: hasDiscount && !ended };
+}
+
+/** The unit price a buyer pays at `nowMs` (offer price, or the original after it ends). */
+export function currentPrice(p: Publication, nowMs: number): number {
+  const o = offerInfo(p, nowMs);
+  if (o.hasDiscount && o.ended && p.afterOffer === "original") return p.originalPrice;
+  return p.price;
+}
+
+/** Whether to show the countdown right now. */
+export function showsCountdown(p: Publication, nowMs: number): boolean {
+  const o = offerInfo(p, nowMs);
+  return p.showCountdown && o.active && o.endsAtMs !== null;
+}
+
+/**
+ * Which offer message the page shows while the discount runs:
+ *  - "countdown": countdown switched on and an end date set → the ticking timer
+ *  - "limited":   countdown switched off (or no end date) → "অফারটি সীমিত সময়ের জন্য!"
+ *  - "none":      no discount, or the offer has ended
+ */
+export type OfferMessage = "countdown" | "limited" | "none";
+export function offerMessage(p: Publication, nowMs: number): OfferMessage {
+  if (!offerInfo(p, nowMs).active) return "none";
+  return showsCountdown(p, nowMs) ? "countdown" : "limited";
+}
+
+/** "৭ ডিসেম্বর" — an offer end date in Bangladesh time ("" if none/invalid). */
+export function offerEndLabel(iso: string): string {
+  if (!iso || !Number.isFinite(Date.parse(iso))) return "";
+  try {
+    return new Intl.DateTimeFormat("bn-BD", { day: "numeric", month: "long", timeZone: "Asia/Dhaka" }).format(
+      new Date(iso)
+    );
+  } catch {
+    return "";
+  }
+}
+
+/** "সারা বাংলাদেশে ডেলিভারি চার্জ ৳80" / "সারা বাংলাদেশে ফ্রি ডেলিভারি". */
+export function deliveryLine(charge: number): string {
+  return charge > 0 ? `সারা বাংলাদেশে ডেলিভারি চার্জ ${taka(charge)}` : "সারা বাংলাদেশে ফ্রি ডেলিভারি";
+}
+
+/** Reviews a page may show: the reader agreed, and there is text. */
+export function visibleReviews(p: Publication): Review[] {
+  return p.reviews.filter((r) => r.permitted && r.text.trim());
+}
+
 // ── coercion ───────────────────────────────────────────────────────────────
 const str = (v: unknown, f = "") => (typeof v === "string" ? v : f);
 const arr = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x) => typeof x === "string") : []);
+const bool = (v: unknown, f: boolean) => (typeof v === "boolean" ? v : f);
+
+/** A ৳ amount from a number or a legacy display string ("৳602", "৳৬০২").
+ *  Text with no digits (e.g. the old "৳[চার্জ]" placeholder) → the fallback. */
+function money(v: unknown, f: number): number {
+  if (typeof v === "number") return Number.isFinite(v) && v >= 0 ? v : f;
+  if (typeof v === "string") {
+    const n = parseFloat(asciiDigits(v).replace(/[^\d.]/g, ""));
+    return Number.isFinite(n) && n >= 0 ? n : f;
+  }
+  return f;
+}
+
+function iso(v: unknown): string {
+  const s = str(v);
+  return s && Number.isFinite(Date.parse(s)) ? s : "";
+}
+
+function coerceReviews(v: unknown): Review[] {
+  if (!Array.isArray(v)) return [];
+  return v.map((r, i) => {
+    const o = (r ?? {}) as Partial<Review>;
+    return {
+      id: str(o.id) || `r-${i}`,
+      name: str(o.name),
+      role: str(o.role),
+      text: str(o.text),
+      photo: str(o.photo),
+      permitted: bool(o.permitted, false),
+    };
+  });
+}
 
 function coerceLanding(v: Partial<PublicationLanding> | undefined): PublicationLanding {
   const d = PROFESSIONISM_LANDING;
@@ -224,14 +357,21 @@ function coercePublication(v: Partial<Publication>, i: number): Publication {
     publisher: str(v.publisher),
     category: str(v.category),
     cover: str(v.cover),
-    price: str(v.price),
-    originalPrice: str(v.originalPrice),
+    price: money(v.price, 0),
+    originalPrice: money(v.originalPrice, 0),
     discountLabel: str(v.discountLabel),
-    deliveryCharge: str(v.deliveryCharge),
+    deliveryCharge: money(v.deliveryCharge, DEFAULT_DELIVERY_CHARGE),
     deliveryNote: str(v.deliveryNote),
+    offerEndsAt: iso(v.offerEndsAt),
+    afterOffer: v.afterOffer === "keep" ? "keep" : "original",
+    showCountdown: bool(v.showCountdown, true),
+    showWhatsApp: bool(v.showWhatsApp, true),
+    showCall: bool(v.showCall, true),
+    showBuyLink: bool(v.showBuyLink, false),
     buyLink: str(v.buyLink),
     buyLabel: str(v.buyLabel),
     shortDescription: str(v.shortDescription),
+    reviews: coerceReviews(v.reviews),
     landing: coerceLanding(v.landing),
   };
 }

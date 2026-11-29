@@ -5,6 +5,7 @@ import AdminIcon from "@/components/admin/AdminIcon";
 import ConfirmDialog from "@/components/admin/ConfirmDialog";
 import { Card, PageHeader, StatusPill, btnGhost } from "@/components/admin/ui";
 import type { BookOrder, OrderStatus } from "@/lib/bookOrders";
+import { taka } from "@/lib/publications";
 
 const PILL: Record<OrderStatus, "draft" | "blue" | "active"> = {
   NEW: "draft",
@@ -57,8 +58,19 @@ export default function BookOrdersPage() {
 
   function exportCsv() {
     const rows = [
-      ["name", "mobile", "address", "quantity", "book", "status", "date"],
-      ...items.map((o) => [o.name, o.mobile, o.address, String(o.quantity), o.publicationTitle, o.status, o.createdAt]),
+      ["name", "mobile", "address", "quantity", "book", "unit price", "delivery", "COD total", "status", "date"],
+      ...items.map((o) => [
+        o.name,
+        o.mobile,
+        o.address,
+        String(o.quantity),
+        o.publicationTitle,
+        o.unitPrice !== undefined ? String(o.unitPrice) : "",
+        o.deliveryCharge !== undefined ? String(o.deliveryCharge) : "",
+        o.total !== undefined ? String(o.total) : "",
+        o.status,
+        o.createdAt,
+      ]),
     ];
     const csv = rows.map((r) => r.map((c) => `"${(c || "").replace(/"/g, '""')}"`).join(",")).join("\n");
     // Prepend a UTF-8 BOM so Excel reads Bengali/Unicode correctly.
@@ -123,6 +135,14 @@ export default function BookOrdersPage() {
                       <span className="rounded-full bg-brand-blue-tint px-2.5 py-0.5 text-[11px] font-semibold text-brand-blue-dark">
                         {o.publicationTitle || "Book"} × {o.quantity}
                       </span>
+                      {o.total !== undefined && (
+                        <span
+                          className="rounded-full bg-red-50 px-2.5 py-0.5 text-[11px] font-bold text-red-700"
+                          title={`${taka(o.unitPrice ?? 0)} × ${o.quantity} + delivery ${taka(o.deliveryCharge ?? 0)}`}
+                        >
+                          COD {taka(o.total)}
+                        </span>
+                      )}
                     </div>
                     <a href={`tel:${o.mobile}`} className="text-sm font-medium text-brand-green hover:underline">
                       {o.mobile}

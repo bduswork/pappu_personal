@@ -55,6 +55,9 @@ export type MetaPixelEvent = {
   /** true → fire at most once per page load (per event name + path), so
    *  repeated clicks don't inflate the count. */
   once?: boolean;
+  /** With `once`: dedupe on this key instead of the event name (e.g. one
+   *  Contact per method — WhatsApp and call counted separately). */
+  onceKey?: string;
 };
 
 const firedOnce = new Set<string>();
@@ -63,7 +66,7 @@ const firedOnce = new Set<string>();
 export function fireMetaEvent(ev: MetaPixelEvent | undefined) {
   if (!ev || !getFbq()) return;
   if (ev.once) {
-    const key = `${ev.event}@${window.location.pathname}`;
+    const key = `${ev.onceKey || ev.event}@${window.location.pathname}`;
     if (firedOnce.has(key)) return;
     firedOnce.add(key);
   }

@@ -15,6 +15,7 @@ import {
 import {
   withPublicationsDefaults,
   DEFAULT_PUBLICATIONS,
+  taka,
   type Publication,
 } from "@/lib/publications";
 
@@ -117,7 +118,7 @@ export default function PublicationsAdmin() {
                 <p className="text-xs text-ink-faint">
                   /{p.slug}
                   {p.author ? ` · ${p.author}` : ""}
-                  {p.price ? ` · ${p.price}` : ""}
+                  {p.price ? ` · ${taka(p.price)}` : ""}
                 </p>
               </div>
               <StatusToggle
