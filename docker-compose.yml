@@ -1,26 +1,35 @@
-# Self-contained stack: the Next.js app + a bundled Postgres.
+# The Next.js app (+ an optional bundled Postgres).
 #
-#   docker compose up --build      # build + run
-#   open http://localhost:8011
+# Every database setting comes from .env (git-ignored) — nothing is fixed here:
+#   DB_HOST  DB_PORT  DB_NAME  DB_USER  DB_PASSWORD  DB_SCHEMA
 #
-# Secrets (DB_PASSWORD, ADMIN_PASSWORD, AUTH_SECRET) are read from .env (git-
-# ignored) via ${VAR:-fallback}; the fallbacks here are safe, non-secret defaults
-# so nothing real is committed. To use an EXTERNAL / managed Postgres instead,
-# see DOCKER.md — point the app's DB_* (or DATABASE_URL) at it and drop `db`.
+#   External Postgres (production: the PostgreSQL 17 server):
+#     set the six DB_* values in .env, then
+#     docker compose up -d --build app
+#
+#   Self-contained (app + bundled Postgres, e.g. for a quick local run):
+#     leave DB_HOST unset (defaults to the bundled `db`), then
+#     docker compose --profile bundled-db up --build
+#
+# Other secrets (ADMIN_PASSWORD, AUTH_SECRET, META_CAPI_TOKEN) also come from
+# .env via ${VAR:-fallback}; the fallbacks are safe, non-secret defaults.
 
 services:
+  # Optional bundled Postgres — starts only with `--profile bundled-db`.
+  # Its user / database / password follow the same DB_* values as the app.
+  # (Postgres applies them only when its data volume is first created.)
   db:
     image: postgres:17-alpine
+    profiles: ["bundled-db"]
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ceo
-      # Secret sourced from .env (git-ignored); non-secret fallback for first run.
+      POSTGRES_USER: ${DB_USER:-ceo}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-ceo_local_password}
-      POSTGRES_DB: ceo
+      POSTGRES_DB: ${DB_NAME:-ceo}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ceo -d ceo"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-ceo} -d ${DB_NAME:-ceo}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -28,20 +37,16 @@ services:
   app:
     build: .
     restart: unless-stopped
-    depends_on:
-      db:
-        condition: service_healthy
     environment:
       NODE_ENV: production
       PORT: "8011"
-      # App → bundled Postgres (host pinned to the `db` service so it never
-      # accidentally targets a real database). Secrets come from .env below.
-      DB_HOST: db
-      DB_PORT: "5432"
-      DB_NAME: ceo
-      DB_USER: ceo
+      # Database — all six values from .env (defaults = the bundled `db`).
+      DB_HOST: ${DB_HOST:-db}
+      DB_PORT: "${DB_PORT:-5432}"
+      DB_NAME: ${DB_NAME:-ceo}
+      DB_USER: ${DB_USER:-ceo}
       DB_PASSWORD: ${DB_PASSWORD:-ceo_local_password}
-      DB_SCHEMA: ceo
+      DB_SCHEMA: ${DB_SCHEMA:-ceo}
       # Admin login — change per deployment/client (this is how the product is
       # reused). Secrets (password, signing secret) are read from .env; the
       # values here are safe, non-secret fallbacks for a first run.
